@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-status-bar-style" content="black-translucent">
+    <title>路亚翘嘴｜水滴轮60米远投分析工具</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        lureMain: '#164E63',
+                        lureLight: '#0EA5E9',
+                        lureWarn: '#F59E0B',
+                        lureSafe: '#059669',
+                        darkHoverMain: '#073649',
+                        darkHoverWarn: '#d97706'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+        body {
+            background-image: radial-gradient(circle at top, #BAE6FD 0%, #F0F9FF 100%);
+            min-height: 100vh;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .dark body{
+            background-image: radial-gradient(circle at top, #0f172a 0%, #020617 100%);
+        }
+        .card-shadow {
+            box-shadow: 0 4px 22px rgba(22, 78, 99, 0.14);
+        }
+        .dark .card-shadow{
+            box-shadow: 0 4px 22px rgba(0,0,0,0.45);
+        }
+        pre.copy-block{
+            white-space: pre-wrap;
+            font-size:0.78rem;
+            background:#1e293b;
+            color:#e2e8f0;
+            padding:12px;
+            border-radius:10px;
+            max-height:280px;
+            overflow:auto;
+        }
+        .history-item{
+            transition: all 0.2s;
+        }
+        .dark input::placeholder,
+        .dark textarea::placeholder {
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body class="py-8 px-4 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+<div class="max-w-6xl mx-auto">
+<header class="text-center mb-8">
+    <div class="flex justify-center items-center gap-4 mb-2">
+        <h1 class="text-[clamp(1.8rem,4vw,2.6rem)] font-bold text-lureMain dark:text-sky-400">🎣路亚翘嘴分析工具</h1>
+        <button id="toggleDark" class="border border-slate-300 dark:border-slate-600 px-3 py-1.5 rounded-lg text-sm">🌙夜间模式</button>
+    </div>
+    <p class="mt-2 text-slate-600 dark:text-slate-400">固定水滴轮，目标60米远投｜本地存储复盘｜深色模式</p>
+</header>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 card-shadow">
+        <h2 class="text-xl font-semibold text-lureMain dark:text-sky-400 border-b border-sky-100 dark:border-slate-700 pb-3 mb-5">📝 环境条件录入</h2>
+        <form id="lureForm" class="space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-1 font-medium">季节</label>
+                    <select id="season" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="spring">春季</option>
+                        <option value="summer" selected>夏季</option>
+                        <option value="autumn">秋季</option>
+                        <option value="winter">冬季</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block mb-1 font-medium">气温(℃)</label>
+                    <input type="number" inputmode="numeric" id="temp" value="26" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-1 font-medium">昼夜温差(℃)</label>
+                    <input type="number" inputmode="numeric" id="tempDiff" value="8" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                </div>
+                <div>
+                    <label class="block mb-1 font-medium">气压(hPa)</label>
+                    <input type="number" inputmode="numeric" id="pressure" value="1013" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-1 font-medium">天气状况</label>
+                    <select id="weather" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="sunny">晴天</option>
+                        <option value="cloudy">多云</option>
+                        <option value="overcast">阴天</option>
+                        <option value="lightRain">小雨</option>
+                        <option value="hotMuggy">闷热低压</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block mb-1 font-medium">风向</label>
+                    <select id="windDir" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="east">东风</option>
+                        <option value="south">南风</option>
+                        <option value="west">西风</option>
+                        <option value="north">北风</option>
+                        <option value="southeast">东南风</option>
+                        <option value="northeast">东北风</option>
+                        <option value="southwest">西南风</option>
+                        <option value="northwest" selected>西北风</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-1 font-medium">风力(级)</label>
+                    <select id="windPower" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="0">0级无风</option>
+                        <option value="1">1级</option>
+                        <option value="2">2级</option>
+                        <option value="3" selected>3级</option>
+                        <option value="4">4级</option>
+                        <option value="5">5级</option>
+                        <option value="6">6级及以上</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block mb-1 font-medium">钓场类型</label>
+                    <select id="placeType" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="reservoir" selected>水库</option>
+                        <option value="river">江河</option>
+                        <option value="lake">湖泊</option>
+                        <option value="pond">野塘</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-1 font-medium">是否看见炸水</label>
+                    <select id="blastWater" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="no">未看到炸水</option>
+                        <option value="few">零星少量炸水</option>
+                        <option value="many">频繁大量炸水</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block mb-1 font-medium">水体清澈度</label>
+                    <select id="waterClear" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="clear">清水（能见>1.5m）</option>
+                        <option value="mid">中度浑浊</option>
+                        <option value="muddy">高浑浊水</option>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block mb-1 font-medium">水流/潮水</label>
+                    <select id="current" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="still">静水</option>
+                        <option value="slow">缓流</option>
+                        <option value="fast">急流</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block mb-1 font-medium">目标主要标点</label>
+                    <select id="mainPoint" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2.5 focus:ring-2 focus:ring-lureLight focus:outline-none">
+                        <option value="dam">大坝/铧尖远投</option>
+                        <option value="gate">闸口出水口</option>
+                        <option value="bay">内湾回水湾</option>
+                        <option value="pier">桥墩障碍区</option>
+                    </select>
+                </div>
+            </div>
+            <div class="bg-sky-50 dark:bg-slate-700 p-3 rounded-lg border border-sky-100 dark:border-slate-600">
+                <p class="text-sm text-lureMain dark:text-sky-300">🎯固定装备：水滴轮，正常抛投目标60m</p>
+            </div>
+            <button type="submit" class="w-full bg-lureMain hover:bg-darkHoverMain text-white py-3 rounded-xl text-lg font-medium transition-all duration-200 shadow-lg">
+                🚀 生成完整作钓方案
+            </button>
+            <button type="button" id="saveCurrentBtn" class="w-full bg-lureWarn hover:bg-darkHoverWarn text-white py-2.5 rounded-xl font-medium">💾保存本次方案到本地历史</button>
+        </form>
+    </div>
+    <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 card-shadow">
+        <h2 class="text-xl font-semibold text-lureMain dark:text-sky-400 border-b border-sky-100 dark:border-slate-700 pb-3 mb-5">📊路亚翘嘴完整分析报告</h2>
+        <div id="resultBox" class="text-slate-600 dark:text-slate-300">
+            <div class="py-10 text-center text-slate-400">
+                <div class="text-5xl mb-3">🎣</div>
+                <p>填写参数生成全套作钓方案</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="mt-8 bg-white dark:bg-slate-800 rounded-2xl p-6 card-shadow">
+    <h2 class="text-xl font-semibold text-lureMain dark:text-sky-400 border-b border-sky-100 dark:border-slate-700 pb-3 mb-4">📝 钓后复盘记录</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+            <label class="block mb-1 font-medium">出钓日期</label>
+            <input id="reviewDate" type="date" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2">
+        </div>
+        <div>
+            <label class="block mb-1 font-medium">钓场名称</label>
+            <input id="reviewPlace" placeholder="水库/江河名称" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2">
+        </div>
+        <div>
+            <label class="block mb-1 font-medium">渔获情况</label>
+            <input id="reviewCatch" placeholder="例如：2条1-2斤，无米翘，空军" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2">
+        </div>
+        <div>
+            <label class="block mb-1 font-medium">实际有效窗口期</label>
+            <input id="reviewWindow" placeholder="实际上鱼时间段" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2">
+        </div>
+    </div>
+    <div class="mt-4">
+        <label class="block mb-1 font-medium">复盘总结（拟饵效果、跑鱼、挂底、鱼情感受）</label>
+        <textarea id="reviewNote" rows="4" placeholder="记录：哪款饵口最好、哪个标点出鱼、跑鱼原因、失误点，方便下次参考" class="w-full border border-slate-300 dark:border-slate-600 dark:bg-slate-700 rounded-lg px-3 py-2"></textarea>
+    </div>
+    <div class="mt-4 flex gap-3">
+        <button id="saveReviewBtn" class="bg-lureSafe text-white px-5 py-2 rounded-xl">✅保存复盘记录到历史</button>
+        <button id="clearReviewFormBtn" class="bg-slate-400 text-white px-5 py-2 rounded-xl">清空表单</button>
+    </div>
+</div>
+<div class="mt-8 bg-white dark:bg-slate-800 rounded-2xl p-6 card-shadow">
+    <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-semibold text-lureMain dark:text-sky-400">📂本地历史记录（浏览器本地存储）</h2>
+        <div class="flex gap-2">
+            <button id="exportJsonBtn" class="text-sm border px-3 py-1.5 rounded-lg">📤导出备份</button>
+            <button id="clearAllHistoryBtn" class="text-sm bg-red-500 text-white px-3 py-1.5 rounded-lg">全部清空</button>
+        </div>
+    </div>
+    <div id="historyWrap" class="space-y-3 max-h-96 overflow-y-auto pr-2">
+        <div class="text-slate-400 text-center py-6">暂无保存历史，保存方案或复盘后显示记录</div>
+    </div>
+</div>
+<footer class="mt-10 text-center text-sm text-slate-500 dark:text-slate-400 pb-4">
+    <div class="bg-amber-50 dark:bg-slate-700 border border-amber-200 dark:border-slate-600 rounded-xl p-4 max-w-4xl mx-auto">
+        ⚠️鱼情分析仅供参考，路亚注意安全，提倡钓获放流；数据保存在浏览器，定期导出备份。
+    </div>
+</footer>
+</div>
+<script>
+const toggleDarkBtn = document.getElementById('toggleDark');
+const htmlRoot = document.documentElement;
+function applyDarkMode(){
+    const isDark = localStorage.getItem('lureDark') === '1';
+    if(isDark){
+        htmlRoot.classList.add('dark');
+        toggleDarkBtn.innerText = "☀️日间模式";
+    }else{
+        htmlRoot.classList.remove('dark');
+        toggleDarkBtn.innerText = "🌙夜间模式";
+    }
+}
+toggleDarkBtn.addEventListener('click',()=>{
+    const now = htmlRoot.classList.contains('dark');
+    localStorage.setItem('lureDark', now ? '0' : '1');
+    applyDarkMode();
+});
+applyDarkMode();
+
+const STORAGE_KEY = "lureChubHistory";
+function getHistory(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return [];
+    try{ return JSON.parse(raw); }catch(e){return [];}
+}
+function saveHistory(arr){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+}
+function pushHistoryItem(item){
+    const arr = getHistory();
+    item.id = Date.now();
+    item.createTime = new Date().toLocaleString();
+    arr.unshift(item);
+    saveHistory(arr);
+    renderHistory();
+}
+function deleteHistoryById(id){
+    let arr = getHistory();
+    arr = arr.filter(x=>x.id!==Number(id));
+    saveHistory(arr);
+    renderHistory();
+}
+function clearAllHistory(){
+    if(!confirm("确定清空全部本地历史？删除不可恢复，建议先导出备份！")) return;
+    saveHistory([]);
+    renderHistory();
+}
+function exportBackup(){
+    const arr = getHistory();
+    const blob = new Blob([JSON.stringify(arr,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateStr = new Date().toLocaleDateString().replace(/\//g,'-');
+    a.href = url;
+    a.download = `lure_backup_${dateStr}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+}
+function renderHistory(){
+    const wrap = document.getElementById('historyWrap');
+    const list = getHistory();
+    if(list.length ===0){
+        wrap.innerHTML = `<div class="text-slate-400 text-center py-6">暂无保存历史，保存方案或复盘后显示记录</div>`;
+        return;
+    }
+    wrap.innerHTML = list.map(it=>{
+        let titleText = "";
+        if(it.type === "plan"){
+            titleText = `【作钓方案】${it.formData?.placeType||""}｜${it.result?.score||0}分`;
+        }else if(it.type === "review"){
+            titleText = `【钓后复盘】${it.reviewData?.reviewDate||""} ${it.reviewPlace||""}`;
+        }
+        return `
+        <div class="history-item border border-slate-200 dark:border-slate-700 p-3 rounded-xl">
+            <div class="flex justify-between items-start">
+                <div>
+                    <div class="font-medium">${titleText}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">${it.createTime}</div>
+                </div>
+                <button data-del-id="${it.id}" class="del-history text-red-500 text-sm">删除</button>
+            </div>
+            <details class="mt-2">
+                <summary class="cursor-pointer text-sm">点击展开详情</summary>
+                <pre class="mt-2 text-xs whitespace-pre-wrap overflow-auto max-h-64">${JSON.stringify(it, null, 2)}</pre>
+            </details>
+        </div>`;
+    }).join("");
+    wrap.querySelectorAll('.del-history').forEach(btn=>{
+        btn.onclick = function(){
+            deleteHistoryById(this.getAttribute('data-del-id'));
+        }
+    })
+}
+document.getElementById('clearAllHistoryBtn').onclick = clearAllHistory;
+document.getElementById('exportJsonBtn').onclick = exportBackup;
+
+let lastCalcResult = null;
+let lastFormData = null;
+document.getElementById('lureForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    const data = readFormData();
+    lastFormData = JSON.parse(JSON.stringify(data));
+    const res = calcLureChubUltimate(data);
+    lastCalcResult = res;
+    renderResult(res);
+});
+function readFormData(){
+    return {
+        season: document.getElementById('season').value,
+        temp: Number(document.getElementById('temp').value),
+        tempDiff: Number(document.getElementById('tempDiff').value),
+        pressure: Number(document.getElementById('pressure').value),
+        weather: document.getElementById('weather').value,
+        windDir: document.getElementById('windDir').value,
+        windPower: Number(document.getElementById('windPower').value),
+        placeType: document.getElementById('placeType').value,
+        blastWater: document.getElementById('blastWater').value,
+        waterClear: document.getElementById('waterClear').value,
+        current: document.getElementById('current').value,
+        mainPoint: document.getElementById('mainPoint').value
+    };
+}
+document.getElementById('saveCurrentBtn').addEventListener('click',()=>{
+    if(!lastCalcResult || !lastFormData){
+        alert("请先生成作钓方案再保存");
+        return;
+    }
+    pushHistoryItem({type:"plan",formData:lastFormData,result:lastCalcResult});
+    alert("✅方案已存入本地历史");
+});
+document.getElementById('saveReviewBtn').addEventListener('click',()=>{
+    const reviewData = {
+        reviewDate: document.getElementById('reviewDate').value,
+        reviewPlace: document.getElementById('reviewPlace').value,
+        reviewCatch: document.getElementById('reviewCatch').value,
+        reviewWindow: document.getElementById('reviewWindow').value,
+        reviewNote: document.getElementById('reviewNote').value
+    };
+    if(!reviewData.reviewDate && !reviewData.reviewPlace && !reviewNote){
+        alert("至少填写一项复盘内容");
+        return;
+    }
+    pushHistoryItem({type:"review",reviewData:reviewData});
+    alert("✅复盘记录保存成功");
+});
+document.getElementById('clearReviewFormBtn').addEventListener('click',()=>{
+    document.getElementById('reviewDate').value = "";
+    document.getElementById('reviewPlace').value = "";
+    document.getElementById('reviewCatch').value = "";
+    document.getElementById('reviewWindow').value = "";
+    document.getElementById('reviewNote').value = "";
+});
+renderHistory();
+
+function calcLureChubUltimate(d){
+    let score = 50;
+    let bestWindow = [];
+    let pointTip = "";
+    let windPoint = "";
+    let waterLayer = "";
+    let lureAdvice = "";
+    let lureTable = "";
+    let cast60Tip = "";
+    let retrieveSkill = "";
+    let pointRetrieve = "";
+    let antiSnag = "";
+    let biteSignal = "";
+    let runFishReason = "";
+    let fightFishTip = "";
+    let wheelTrouble = "";
+    let fishSizeHint = "";
+    let preCheckList = "";
+    let copyText = "";
+    if(d.pressure >= 1015) score +=20;
+    else if(d.pressure >=1005) score +=10;
+    else if(d.pressure <1000) score -=18;
+    if(d.tempDiff <=9) score +=10;
+    if(d.tempDiff >=13) score -=12;
+    if(d.windPower>=2 && d.windPower<=4) score +=12;
+    if(d.windPower>=5) score -=16;
+    if(d.blastWater === "many") score +=15;
+    if(d.blastWater === "few") score +=7;
+    if(d.current === "slow") score +=8;
+    if(d.current === "fast") score +=4;
+    if(d.season === "spring"){
+        bestWindow = ["09:00-12:00","16:00-19:00"];
+        pointTip = "铧尖凸岸、深浅交界、进出水口；优先向阳缓坡，找饵鱼聚集区；翘嘴多在中下层巡游";
+        waterLayer = "主攻1.5-3m；气温高时上移至中层；低温搜索下层";
+    }else if(d.season === "summer"){
+        bestWindow = ["05:00-08:00","18:30-22:30"];
+        pointTip = "大坝、下风口、桥墩、闸口、深浅断崖；白天翘嘴退深水，晨昏夜晚靠近岸边，留意水面炸水";
+        waterLayer = "晨昏/夜间：0.5-2m中上层；正午高温：2.5-4m深水层搜索";
+    }else if(d.season === "autumn"){
+        bestWindow = ["06:30-11:00","16:00-21:00"];
+        pointTip = "铧尖、湾口、大坝外侧；秋季疯狂觅食，全天可搜，优先顺风远投覆盖远处标点";
+        waterLayer = "1-3米，全水层交替搜索，活性高可用水面系";
+    }else if(d.season === "winter"){
+        bestWindow = ["11:00-15:00"];
+        pointTip = "向阳大坝深水区、深湾；翘嘴集群深水，尽量远投，少近岸作钓";
+        waterLayer = "主攻2.5-4.5米下层，少用水面系，全部沉水饵为主";
+    }
+    if(d.weather === "overcast" || d.weather === "lightRain") score +=14;
+    if(d.weather === "hotMuggy") score -=22;
+    const windDict = {
+        east:"东风：优先选下风口，顺风利于60米远投",
+        south:"南风：北岸下风口，溶氧充足翘嘴活跃",
+        west:"西风：避开西岸迎风，选内侧回水湾",
+        north:"北风：南岸向阳背风湾作钓",
+        southeast:"东南风北岸为黄金远投位",
+        northeast:"东北风找回水湾，避开直吹风口",
+        southwest:"西南风易闷热，优先北岸",
+        northwest:"西北风背风铧尖顺风抛投"
+    };
+    windPoint = windDict[d.windDir];
+    let colorTip = "";
+    if(d.waterClear === "clear") colorTip = "清水选银白浅反光饵，低存在感";
+    if(d.waterClear === "mid") colorTip = "中度浑浊银灰蓝银通用";
+    if(d.waterClear === "muddy") colorTip = "浑水用金红橙鲜艳饵，靠震动诱鱼";
+    if(d.blast === "many"){
+        lureAdvice = "频繁炸水优先水面铅笔/波爬12-16g，抽停手法；"+colorTip;
+    }else if(d.weather==="hotMuggy"){
+        lureAdvice = "缺氧活性低，12-18g铁板/VIB慢收小跳，少水面系；"+colorTip;
+    }else if(d.season==="winter"){
+        lureAdvice = "冬季14-20g铁板/沉水铅笔，慢停顿，禁用水面系；"+colorTip;
+    }else{
+        lureAdvice = "稳定60米远投选14-18g铁板/沉水铅笔/VIB；"+colorTip;
+    }
+    lureTable = "【拟饵速查】①铁板14-20g：远投全能；②沉水铅笔12-18g：晨昏巡游；③VIB12-16g：浑水障碍；④水面系仅炸水用；⑤米诺近岸不适合60米抛投。";
+    if(d.windPower>=4){
+        cast60Tip = "大风加大磁力刹车1-2档，选用16-20g重饵，顺风抛，拇指控线防炸线，不强求逆风60米";
+    }else{
+        cast60Tip = "无风3档磁力，机械刹车匀速落饵；14-16g最稳60米；上线留1mm空隙，腰腹发力抛投";
+    }
+    if(d.blastWater === "many"){
+        retrieveSkill = "炸水点精准抛投，水面抽停停顿1-3秒等待攻击";
+    }else if(d.weather==="hotMuggy" || d.season==="winter"){
+        retrieveSkill = "低活性慢匀收，每轮停顿2-4秒，多层水层轮换搜索";
+    }else{
+        retrieveSkill = "常规匀收+间断小跳；优先远场60米区域，5-8杆无口换标点";
+    }
+    const pointDict = {
+        dam:"大坝铧尖扇形远投60米，搜深浅交界慢收小跳",
+        gate:"闸口抛上游，顺水流慢收，不硬拉扯水流",
+        bay:"内湾无需远投，15-40米慢搜VIB",
+        pier:"贴桥墩轻抖慢收，减少跳底防挂"
+    };
+    pointRetrieve = pointDict[d.mainPoint];
+    antiSnag = "防挂底少跳底，感知触底立刻扬竿；挂底勿硬拽，抬竿松线轻抖，最后侧拉牺牲假饵";
+    biteSignal = "标准咬口：重顿下拉；轻口小幅抖动；走线自动出线；水面爆口延迟0.5秒再扬竿";
+    runFishReason = "1卸力锁豁嘴；2扬竿过猛撕钩；3前导磨损断线；4三本钩钝化；5米翘洗鳃未压竿";
+    fightFishTip = "中鱼保持弓竿；洗鳃立刻压竿入水；远距离溜鱼，翻白再抄网";
+    wheelTrouble = "炸线：刹车低/饵过重/线满；抛不远：刹车紧/线老化；卡顿：轴承缺泥沙";
+    if(score >=75 && (d.season==="summer"||d.season==="autumn") && d.blastWater==="many"){
+        fishSizeHint = "大概率米级/亚米翘，提前调松卸力备大抄网";
+    }else if(score >=50){
+        fishSizeHint = "多为1-3斤，有偶遇大鱼机会";
+    }else{
+        fishSizeHint = "活性偏低，以小个体为主";
+    }
+    preCheckList = "装备检查：PE无起毛、前导重新打结、三本锋利、水滴轴承、卸力预调、抄网控鱼器、防滑头灯";
+    score = Math.max(0, Math.min(100, score));
+    let levelStr = score>=80?"⭐⭐⭐⭐⭐极佳窗口期，冲米翘":score>=60?"⭐⭐⭐⭐适合出钓":score>=40?"⭐⭐⭐一般耐心搜鱼":"⭐⭐不建议出钓";
+    copyText = `
+=====路亚翘嘴（固定水滴60m）分析报告=====
+综合活性：${score}分 ${levelStr}
+最佳窗口期：${bestWindow.join('、')}
+【推荐标点】${pointTip}
+【风向钓位】${windPoint}
+【搜索水层】${waterLayer}
+【拟饵选型】${lureAdvice}
+${lureTable}
+【刹车抛投操作】${cast60Tip}
+【标点专属手法】${pointRetrieve}
+【控饵技巧】${retrieveSkill}
+【防挂底】${antiSnag}
+【咬口识别】${biteSignal}
+【跑鱼原因】${runFishReason}
+【搏米翘】${fightFishTip}
+【轮故障排查】${wheelTrouble}
+【鱼大小预判】${fishSizeHint}
+【出钓检查】${preCheckList}
+提示：鱼情仅供参考，注意安全钓获放流
+    `.trim();
+    return {score,levelStr,bestWindow,pointTip,windPoint,waterLayer,lureAdvice,lureTable,cast60Tip,retrieveSkill,pointRetrieve,antiSnag,biteSignal,runFishReason,fightFishTip,wheelTrouble,fishSizeHint,preCheckList,copyText};
+}
+function renderResult(res){
+    const box = document.getElementById("resultBox");
+    box.innerHTML = `
+    <div class="space-y-5">
+        <div class="rounded-xl p-4 ${res.score>=60?'bg-sky-50 dark:bg-slate-700':'bg-orange-50 dark:bg-slate-700'} border ${res.score>=60?'border-sky-200 dark:border-slate-600':'border-orange-200 dark:border-slate-600'}">
+            <div class="font-semibold text-lg">翘嘴活性指数：${res.score}分</div>
+            <div class="mt-1">${res.levelStr}</div>
+            <div class="mt-2 text-sm">${res.fishSizeHint}</div>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">⏰最佳作钓窗口期</h3>
+            <p>${res.bestWindow.join('、')}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">📍路亚标点与风向方位</h3>
+            <p class="mb-1">推荐标点：${res.pointTip}</p>
+            <p>风向方位建议：${res.windPoint}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🌊搜索水层建议</h3>
+            <p>${res.waterLayer}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🎣拟饵选型（目标60米远投）</h3>
+            <p class="mb-2">${res.lureAdvice}</p>
+            <p>${res.lureTable}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🔧水滴轮刹车调试 & 60米抛投实操</h3>
+            <p>${res.cast60Tip}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🎯目标标点专属手法</h3>
+            <p>${res.pointRetrieve}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">✋控饵与搜索作钓技巧</h3>
+            <p>${res.retrieveSkill}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🪨防挂底 & 挂底解救</h3>
+            <p>${res.antiSnag}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🎯咬口信号解读</h3>
+            <p>${res.biteSignal}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">⚠️常见跑鱼原因</h3>
+            <p>${res.runFishReason}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">💪中鱼搏鱼技巧（针对米翘）</h3>
+            <p>${res.fightFishTip}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🔨水滴轮故障排查</h3>
+            <p>${res.wheelTrouble}</p>
+        </div>
+        <div class="bg-slate-50 dark:bg-slate-700 rounded-xl p-4">
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">🎒出钓前检查清单</h3>
+            <p>${res.preCheckList}</p>
+        </div>
+        <div>
+            <h3 class="font-semibold text-lureMain dark:text-sky-300 mb-2">📋可复制文本报告（长按复制）</h3>
+            <pre class="copy-block">${res.copyText}</pre>
+        </div>
+    </div>
+    `;
+}
+</script>
+</body>
+</html>
